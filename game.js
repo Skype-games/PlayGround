@@ -6,46 +6,66 @@ const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','Arro
 let started=false,paused=false,last=0,time=0,camera=0,shake=0,lightPulse=0;
 const biomes=[{name:'BÓVEDA NEGRA',at:0,sky:'#090d10',fog:'#5d6d73',light:.18},{name:'CAVERNAS DE HONGOS',at:180,sky:'#081013',fog:'#68ad91',light:.28},{name:'HIELARDA',at:420,sky:'#091019',fog:'#86b8c8',light:.32},{name:'COSTILLA DE LAVA',at:700,sky:'#15090a',fog:'#d05c38',light:.42},{name:'EL OJO SIN TIEMPO',at:980,sky:'#11101a',fog:'#9b79c5',light:.38},{name:'VAGIDO ABISMAL',at:1280,sky:'#09070b',fog:'#bc5d68',light:.44}];
 function biomeAt(y){let b=biomes[0];for(const x of biomes)if(y>=x.at)b=x;return b}
-const player={x:W*.5,y:130,vx:0,vy:0,r:14,hp:100,stamina:100,hunger:100,fac:1,stretch:0,lash:0,inv:0,fall:0};
+const player={x:W*.5,y:0,vx:0,vy:0,r:14,hp:100,stamina:100,hunger:100,fac:1,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null};
 let platforms=[],items=[],enemies=[],motes=[],carcasses=[],camp=[],corruption=[];
 function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=[];corruption=[];
-  platforms.push({x:W*.5-110,y:180,w:220,h:18,type:'stone'});
-  for(let y=260;y<1550;y+=70+Math.random*55){let w=90+Math.random*150,x=rand(30,W-w-30);platforms.push({x,y,w,h:12,type:y>900?'lava':y>650?'ember':y>400?'ice':'stone'});if(Math.random()<.25)items.push({x:x+w*.5,y:y-18,type:Math.random()<.55?'fungus':'water',got:false})}
-  for(let y=300;y<1450;y+=rand(180,300)){enemies.push({x:rand(80,W-80),y:y,baseY:y,vx:rand(-18,18),hp:45,range:110,type:Math.random()<.55?'wisp':'crawler',hurt:0})}
-  for(let i=0;i<35;i++)motes.push({x:Math.random*W,y:rand(-100,1550),s:rand(.15,.7),p:Math.random*6});
-  for(let i=0;i<10;i++)carcasses.push({x:rand(50,W-50),y:rand(350,1450),s:rand(.7,1.4),a:rand(0,6)});
-  camp.push({x:W*.5-80,y:1240,w:160});
+  const bottom=H+420;
+  platforms.push({x:W*.5-110,y:bottom,w:220,h:18,type:'stone'});
+  for(let y=bottom-110;y>-2200;y-=70+rand(20,55)){let w=90+rand(20,150),x=rand(30,W-w-30);platforms.push({x,y,w,h:12,type:y<-1700?'ice':y<-1150?'ember':y<-700?'lava':'stone'});if(Math.random()<.25)items.push({x:x+w*.5,y:y-18,type:Math.random()<.55?'fungus':'water',got:false})}
+  for(let y=bottom-240;y>-2100;y-=rand(180,300)){enemies.push({x:rand(80,W-80),y:y,baseY:y,vx:rand(-18,18),hp:45,range:110,type:Math.random()<.55?'wisp':'crawler',hurt:0})}
+  for(let i=0;i<45;i++)motes.push({x:Math.random*W,y:rand(-2200,bottom),s:rand(.15,.7),p:Math.random*6});
+  for(let i=0;i<12;i++)carcasses.push({x:rand(50,W-50),y:rand(-1800,bottom),s:rand(.7,1.4),a:rand(0,6)});
+  camp.push({x:W*.5-80,y:bottom-950,w:160});
 }
-function reset(){genWorld();Object.assign(player,{x:W*.5,y:130,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0});camera=0;started=true;paused=false;$('gameOver').classList.add('hidden');}
+function reset(){genWorld();const bottom=H+420;Object.assign(player,{x:W*.5,y:bottom-15,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null});camera=Math.max(0,player.y-H*.38);started=true;paused=false;$('gameOver').classList.add('hidden');toast('LA DEIDAD TE DEVUELVE A LA VIDA');}
 $('begin').onclick=()=>{$('start').classList.add('hidden');reset();};$('restart').onclick=reset;
 function bindTouch(id,code){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?0:e.preventDefault();keys[code]=true});el.addEventListener('pointerup',()=>keys[code]=false);el.addEventListener('pointercancel',()=>keys[code]=false)}bindTouch('left','ArrowLeft');bindTouch('right','ArrowRight');bindTouch('jump','Space');bindTouch('stretch','KeyE');bindTouch('lash','KeyQ');bindTouch('interact','KeyF');
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 let stretchPressed=false,lashPressed=false,interactPressed=false;
 function update(dt){if(!started||paused)return;time+=dt;const prevY=player.y;
   let ax=0;if(keys.ArrowLeft||keys.KeyA){ax-=1;player.fac=-1}if(keys.ArrowRight||keys.KeyD){ax+=1;player.fac=1}
-  player.vx+=ax*780*dt;player.vx*=Math.pow(.002,dt);player.vy+=980*dt;
-  if((keys.Space||keys.ArrowUp)&&player.fall===0&&player.stamina>8){player.vy=-390;player.stamina-=8;player.fall=1}
+  if(player.lying&&time>4){player.lying=false}
+  player.vx+=ax*780*dt;player.vx*=Math.pow(.006,dt);player.vy+=980*dt;
+  if((keys.Space||keys.ArrowUp)&&player.fall===0&&player.stamina>8&&!player.lying){player.vy=-390;player.stamina-=8;player.fall=1}
   if(!keys.Space&&!keys.ArrowUp&&player.vy<0)player.vy*=.985;
   if(player.stretch>0)player.stretch-=dt;if(player.lash>0)player.lash-=dt;if(player.inv>0)player.inv-=dt;
-  if(keys.KeyE&&!stretchPressed&&player.stamina>=15){player.stretch=.34;player.stamina-=15;player.vx+=player.fac*210;stretchPressed=true}if(!keys.KeyE)stretchPressed=false;
+  if(keys.KeyE){
+    stretchPressed=true;
+    let dx=0,dy=-1;
+    if(keys.ArrowLeft||keys.KeyA)dx=-1;
+    if(keys.ArrowRight||keys.KeyD)dx=1;
+    if(keys.ArrowUp||keys.KeyW)dy=-1;
+    if(keys.ArrowDown||keys.KeyS)dy=1;
+    if(dx!==0||dy!==-1){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l}
+    player.stretchDir={x:dx,y:dy};player.fac=dx<0?-1:dx>0?1:player.fac;
+  }else if(stretchPressed){
+    stretchPressed=false;
+    if(player.stamina>=12&&!player.lying){
+      player.stamina-=12;player.stretch=.28;
+      let dx=player.stretchDir.x,dy=player.stretchDir.y;
+      player.vx+=dx*260;player.vy+=dy*260;
+      for(const p of platforms){const tx=player.x+dx*90,ty=player.y+dy*90;if(tx>p.x&&tx<p.x+p.w&&ty>p.y-8&&ty<p.y+20){player.grip={x:tx,y:p.y-6,t:.55};player.vx*=.35;player.vy*=.35;break}}
+    }
+  }
+  if(player.grip){player.grip.t-=dt;player.vy-=420*dt;if(player.grip.t<=0)player.grip=null}
   if(keys.KeyQ&&!lashPressed&&player.stamina>=12){player.lash=.22;player.stamina-=12;lashPressed=true}if(!keys.KeyQ)lashPressed=false;
   if(keys.KeyF&&!interactPressed){interact(player.x,player.y);interactPressed=true}if(!keys.KeyF)interactPressed=false;
   player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,18,W-18);
-  if(player.y>prevY){player.fall=1;for(const p of platforms){if(player.x>p.x-12&&player.x<p.x+p.w+12&&prevY+14<=p.y&&player.y+14>=p.y&&player.vy>0){player.y=p.y-14;player.vy=0;player.fall=0}}}
-  if(player.y<100){player.y=100;player.vy=Math.max(40,player.vy)}
+  if(player.y>prevY){player.fall=1;for(const p of platforms){if(player.x>p.x-12&&player.x<p.x+p.w+12&&prevY+14<=p.y&&player.y+14>=p.y&&player.vy>0){player.y=p.y-14;player.vy=0;player.fall=0;player.lying=false}}}
+  if(player.y>H+520){player.y=H+420-15;player.vy=-120;player.vx=0;player.hp=clamp(player.hp-25,1,100);player.inv=2;toast('LA DEIDAD TE SOSTIENE')}
   const biome=biomeAt(player.y);player.hunger-=dt*.65;player.stamina=clamp(player.stamina+(player.fall===0?12:5)*dt,0,100);if(biome.at>=700&&Math.random()<dt*.04)player.hp-=1;
-  if(player.hunger<=0)player.hp-=dt*2.2;if(player.y>1450||player.hp<=0)die(player.y>1450?'Caíste más allá de la última luz.':'Tu cuerpo no pudo soportar el abismo.');
+  if(player.hunger<=0)player.hp-=dt*2.2;if(player.hp<=0){player.hp=55;player.stamina=70;player.hunger=clamp(player.hunger,30,100);player.x=W*.5;player.y=H+405;player.vx=0;player.vy=-180;player.inv=3;player.lying=true;shake=14;paused=false;$('gameOver').classList.remove('hidden');setTimeout(()=>$('gameOver').classList.add('hidden'),1800);toast('LA DEIDAD REHÚSA TU MUERTE')}
   for(const i of items){if(!i.got&&Math.hypot(player.x-i.x,player.y-i.y)<28){i.got=true;if(i.type==='fungus'){player.hunger=clamp(player.hunger+24,0,100);toast('Comiste hongos lumínicos · +22 hambre')}else{player.hp=clamp(player.hp+12,0,100);toast('Agua mineral · +12 vida')}}}
   for(const e of enemies){e.hurt=Math.max(0,e.hurt-dt);let dx=player.x-e.x,dist=Math.abs(dx);if(dist<e.range&&Math.abs(player.y-e.y)<80)e.vx+=Math.sign(dx)*e.vx*0.001+Math.sign(dx)*10*dt;e.x+=e.vx*dt;if(Math.abs(e.x-e.baseY)>e.range)e.vx*=-1;if(e.x<20||e.x>W-20)e.vx*=-1;
     if(player.lash>.12&&Math.hypot(player.x+player.fac*38-e.x,player.y-e.y)<42&&e.hurt===0){e.hp-=28;e.hurt=.3;shake=5;if(e.hp<=0)toast('Criatura derrotada · fragmento obtenido')}
     if(e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<25&&player.inv===0){player.hp-=e.type==='wisp'?9:14;player.inv=1;player.vx+=(player.x-e.x)*8;player.vy=-210;shake=10}
   }
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].hp<=0)enemies.splice(i,1);
-  const target=player.y-H*.38;camera+=(target-camera)*Math.min(1,dt*5);camera=Math.max(0,camera);shake*=Math.pow(.05,dt);updateHUD(biome);
+  const target=Math.max(0,player.y-H*.38);camera+=(target-camera)*Math.min(1,dt*5);shake*=Math.pow(.05,dt);updateHUD(biome);
 }
 function interact(x,y){for(const c of camp)if(Math.abs(x-c.x-c.w*.5)<130&&Math.abs(y-c.y)<70){player.hp=clamp(player.hp+30,0,100);player.hunger=clamp(player.hunger+25,0,100);toast('Campamento · descansaste y comeraste');return}for(const i of items)if(!i.got&&Math.hypot(x-i.x,y-i.y)<42){i.got=true;toast(i.type==='fungus'?'Hongos guardados':'Agua recogida')}
 }
-function updateHUD(b){const depth=Math.round(player.y/4);$('depth').textContent=String(depth).padStart(3,'0');$('hpBar').style.width=clamp(player.hp,0,100)+'%';$('stamBar').style.width=clamp(player.stamina,0,100)+'%';$('hungerBar').style.width=clamp(player.hunger,0,100)+'%';$('hpTxt').textContent=Math.ceil(player.hp);$('stamTxt').textContent=Math.ceil(player.stamina);$('hungerTxt').textContent=Math.ceil(player.hunger);$('biomeName').textContent=b.name;if(depth>5&&depth<180){$('missionName').textContent='El peso de la luz';$('objective').textContent='Encuentra el nido de hongos'}else if(depth<260){$('missionName').textContent='El pacto silencioso';$('objective').textContent='Busca otro superviviente'}else{$('missionName').textContent='Más allá del último eco';$('objective').textContent='Desciende y conserva tu alma'}
+function updateHUD(b){const bottom=H+420;const depth=Math.max(20000,Math.round(20000+(bottom-player.y)*35));$('depth').textContent=String(Math.round(depth/1000)).padStart(3,'0');$('hpBar').style.width=clamp(player.hp,0,100)+'%';$('stamBar').style.width=clamp(player.stamina,0,100)+'%';$('hungerBar').style.width=clamp(player.hunger,0,100)+'%';$('hpTxt').textContent=Math.ceil(player.hp);$('stamTxt').textContent=Math.ceil(player.stamina);$('hungerTxt').textContent=Math.ceil(player.hunger);$('biomeName').textContent=b.name;const ascent=bottom-player.y;if(ascent<220){$('missionName').textContent='El despertar';$('objective').textContent='Recóbrate y busca una salida'}else if(ascent<850){$('missionName').textContent='El peso de la luz';$('objective').textContent='Encuentra el nido de hongos'}else if(ascent<1600){$('missionName').textContent='El pacto silencioso';$('objective').textContent='Escala hacia la voz divina'}else{$('missionName').textContent='Más allá del último eco';$('objective').textContent='Asciende fuera del abismo'}
   let near=false;for(const c of camp)if(Math.abs(player.x-c.x-c.w*.5)<130&&Math.abs(player.y-c.y)<70)near=true;if(near)$('prompt').textContent='[ F ] DESCANSAR EN EL CAMPAMENTO';else $('prompt').textContent='';}
 function die(reason){paused=true;$('deathReason').textContent=reason;$('gameOver').classList.remove('hidden')}
 function draw(){ctx.clearRect(0,0,W,H);const b=biomeAt(player.y);ctx.fillStyle=b.sky;ctx.fillRect(0,0,W,H);
