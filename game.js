@@ -64,9 +64,32 @@ function draw(){ctx.clearRect(0,0,W,H);const b=biomeAt(player.y);ctx.fillStyle=b
   for(const e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.hurt>.2?.5:1;if(e.type==='wisp'){ctx.fillStyle='#9e86bd';ctx.shadowColor='#9e86bd';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,-5,10,0,7);ctx.fill();ctx.strokeStyle='#9e86bd';ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-8,18,3,25);ctx.stroke()}else{ctx.fillStyle='#17191a';ctx.beginPath();ctx.ellipse(0,0,16,9,0,0,7);ctx.fill();ctx.fillStyle='#c0a36a';ctx.fillRect(-4,-12,2,6);ctx.fillRect(4,-12,2,6)}ctx.restore()}
   // motes
   for(const m of motes){let y=m.y-camera*.18;if(y<-20)y+=1500;ctx.globalAlpha=.12+m.s*.18;ctx.fillStyle=b.fog;ctx.beginPath();ctx.arc((m.x+Math.sin(time+m.p)*14)%W,y,1+m.s*1.5,0,7);ctx.fill()}ctx.globalAlpha=1;
-  // cat
-  ctx.save();ctx.translate(player.x,player.y);if(player.inv>0&&Math.floor(time*12)%2)ctx.globalAlpha=.35;ctx.fillStyle='#b5b0a1';ctx.strokeStyle='#b5b0a1';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,4);ctx.quadraticCurveTo(-24,12,-30,2);ctx.stroke();ctx.fillStyle='#17191a';ctx.beginPath();ctx.ellipse(0,0,13,10,0,0,7);ctx.fill();ctx.fillStyle='#d0c9b5';ctx.beginPath();ctx.arc(player.fac*8,-7,9,0,7);ctx.fill();ctx.fillStyle='#17191a';ctx.beginPath();ctx.moveTo(player.fac*3,-13);ctx.lineTo(player.fac*1,-21);ctx.lineTo(player.fac*9,-15);ctx.moveTo(player.fac*12,-13);ctx.lineTo(player.fac*16,-21);ctx.lineTo(player.fac*19,-12);ctx.fill();ctx.fillStyle='#bcd4a1';ctx.beginPath();ctx.arc(player.fac*11,-7,1.5,0,7);ctx.fill();
-  if(player.stretch>.1){ctx.strokeStyle='#d6cfb5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(player.fac*11,-5);ctx.quadraticCurveTo(player.fac*55,-12,player.fac*75,-4);ctx.stroke();ctx.fillStyle='#d6cfb5';ctx.beginPath();ctx.arc(player.fac*76,-4,5,0,7);ctx.fill()}
+  // Nix — gato cartón-animado de silueta clara
+  ctx.save();ctx.translate(player.x,player.y);ctx.scale(player.fac,1);
+  if(player.inv>0&&Math.floor(time*12)%2)ctx.globalAlpha=.35;
+  const breathe=Math.sin(time*3)*1.2;
+  // cola flexible
+  ctx.strokeStyle='#d8d1bd';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(-10,5);ctx.quadraticCurveTo(-29,10,-26+Math.sin(time*2)*4,-7);ctx.quadraticCurveTo(-24,-20,-13,-15);ctx.stroke();
+  // patas traseras y delanteras
+  ctx.strokeStyle='#aaa493';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(-9,15+Math.sin(time*5)*2);ctx.moveTo(7,7);ctx.lineTo(10,15-Math.sin(time*5)*2);ctx.stroke();
+  ctx.fillStyle='#8f8a7d';ctx.beginPath();ctx.ellipse(-10,16,5,2,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(10,16,5,2,0,0,7);ctx.fill();
+  // cuerpo
+  ctx.shadowColor='rgba(224,215,190,.18)';ctx.shadowBlur=9;ctx.fillStyle='#c9c2ad';
+  ctx.beginPath();ctx.ellipse(0,0+breathe,15,11,0,0,7);ctx.fill();ctx.shadowBlur=0;
+  // rayas del cuerpo
+  ctx.strokeStyle='#777467';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(-5,-2);ctx.moveTo(-1,-10);ctx.lineTo(1,-3);ctx.moveTo(7,-8);ctx.lineTo(5,-2);ctx.stroke();
+  // cabeza redonda y orejas
+  ctx.fillStyle='#d9d2be';ctx.beginPath();ctx.arc(13,-8,11,0,7);ctx.fill();
+  ctx.fillStyle='#d9d2be';ctx.beginPath();ctx.moveTo(6,-15);ctx.lineTo(8,-26);ctx.lineTo(15,-18);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(15,-18);ctx.lineTo(23,-24);ctx.lineTo(23,-12);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a77f79';ctx.beginPath();ctx.moveTo(9,-16);ctx.lineTo(10,-21);ctx.lineTo(14,-17);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(18,-17);ctx.lineTo(21,-20);ctx.lineTo(20,-14);ctx.closePath();ctx.fill();
+  // cara
+  ctx.fillStyle='#202426';ctx.beginPath();ctx.arc(17,-9,2.2,0,7);ctx.fill();ctx.fillStyle='#b9c8a5';ctx.beginPath();ctx.arc(17.5,-9.5,1.1,0,7);ctx.fill();
+  ctx.fillStyle='#56524a';ctx.beginPath();ctx.ellipse(23,-5,2.4,1.7,0,0,7);ctx.fill();
+  ctx.strokeStyle='#777364';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,-5);ctx.quadraticCurveTo(28,-3,31,-5);ctx.moveTo(24,-3);ctx.quadraticCurveTo(28,-1,31,1);ctx.stroke();
+  if(player.stretch>.1){ctx.strokeStyle='#d8d1bd';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(24,-5);ctx.quadraticCurveTo(48,-15,68,-5);ctx.stroke();ctx.fillStyle='#d8d1bd';ctx.beginPath();ctx.arc(69,-5,6,0,7);ctx.fill()}
   if(player.lash>.08){ctx.strokeStyle='#e0d6b2';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(player.fac*35,-20,player.fac*52,10);ctx.stroke()}ctx.restore();ctx.restore();
   // darkness vignette
   const vig=ctx.createRadialGradient(W*.5,H*.45,Math.min(W,H)*.12,W*.5,H*.45,Math.max(W,H)*.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(.72,'rgba(0,0,0,.12)');vig.addColorStop(1,'rgba(0,0,0,.92)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
