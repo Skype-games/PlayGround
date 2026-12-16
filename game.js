@@ -10,7 +10,7 @@ const player={x:W*.5,y:0,vx:0,vy:0,r:14,hp:100,stamina:100,hunger:100,fac:1,stre
 let platforms=[],items=[],enemies=[],motes=[],carcasses=[],camp=[],corruption=[];
 function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=[];corruption=[];
   const bottom=H+420;
-  platforms.push({x:W*.5-110,y:bottom,w:220,h:18,type:'stone'});
+  platforms.push({x:W*.5-145,y:bottom-105,w:290,h:18,type:'stone'});
   platforms.push({x:W*.5-145,y:bottom-105,w:290,h:14,type:'stone'});
   platforms.push({x:W*.5+20,y:bottom-220,w:150,h:14,type:'stone'});
   for(let y=bottom-110;y>-2200;y-=70+rand(20,55)){let w=90+rand(20,150),x=rand(30,W-w-30);platforms.push({x,y,w,h:12,type:y<-1700?'ice':y<-1150?'ember':y<-700?'lava':'stone'});if(Math.random()<.25)items.push({x:x+w*.5,y:y-18,type:Math.random()<.55?'fungus':'water',got:false})}
@@ -19,7 +19,7 @@ function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=
   for(let i=0;i<12;i++)carcasses.push({x:rand(50,W-50),y:rand(-1800,bottom),s:rand(.7,1.4),a:rand(0,6)});
   camp.push({x:W*.5-80,y:bottom-950,w:160});
 }
-function reset(){genWorld();const bottom=H+420;Object.assign(player,{x:W*.5,y:bottom-15,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null});camera=Math.max(0,player.y-H*.38);time=0;started=true;paused=false;$('gameOver').classList.add('hidden');$('depth').textContent='20.0';$('depth').nextElementSibling.textContent=' km';toast('LA DEIDAD TE DEVUELVE A LA VIDA');}
+function reset(){genWorld();const bottom=H+420;const spawnY=bottom-119;Object.assign(player,{x:W*.5,y:spawnY,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null});camera=bottom-H*.58;time=0;started=true;paused=false;$('gameOver').classList.add('hidden');$('depth').textContent='20.0';$('depth').nextElementSibling.textContent=' km';toast('LA DEIDAD TE DEVUELVE A LA VIDA');}
 $('begin').onclick=()=>{$('start').classList.add('hidden');reset();};$('restart').onclick=reset;
 function bindTouch(id,code){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?0:e.preventDefault();keys[code]=true});el.addEventListener('pointerup',()=>keys[code]=false);el.addEventListener('pointercancel',()=>keys[code]=false)}bindTouch('left','ArrowLeft');bindTouch('right','ArrowRight');bindTouch('jump','Space');bindTouch('stretch','KeyE');bindTouch('lash','KeyQ');bindTouch('interact','KeyF');
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2200)}
