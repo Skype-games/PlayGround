@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W,H,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
-const $=id=>document.getElementById(id);const rand=(a,b)=>a+Math.random*(b-a);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const $=id=>document.getElementById(id);const rand=(a,b)=>a+Math.random()*(b-a);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
 let started=false,paused=false,last=0,time=0,camera=0,shake=0,lightPulse=0;
 const biomes=[{name:'BÓVEDA NEGRA',at:0,sky:'#090d10',fog:'#5d6d73',light:.18},{name:'CAVERNAS DE HONGOS',at:180,sky:'#081013',fog:'#68ad91',light:.28},{name:'HIELARDA',at:420,sky:'#091019',fog:'#86b8c8',light:.32},{name:'COSTILLA DE LAVA',at:700,sky:'#15090a',fog:'#d05c38',light:.42},{name:'EL OJO SIN TIEMPO',at:980,sky:'#11101a',fog:'#9b79c5',light:.38},{name:'VAGIDO ABISMAL',at:1280,sky:'#09070b',fog:'#bc5d68',light:.44}];
@@ -11,9 +11,11 @@ let platforms=[],items=[],enemies=[],motes=[],carcasses=[],camp=[],corruption=[]
 function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=[];corruption=[];
   const bottom=H+420;
   platforms.push({x:W*.5-110,y:bottom,w:220,h:18,type:'stone'});
+  platforms.push({x:W*.5-145,y:bottom-105,w:290,h:14,type:'stone'});
+  platforms.push({x:W*.5+20,y:bottom-220,w:150,h:14,type:'stone'});
   for(let y=bottom-110;y>-2200;y-=70+rand(20,55)){let w=90+rand(20,150),x=rand(30,W-w-30);platforms.push({x,y,w,h:12,type:y<-1700?'ice':y<-1150?'ember':y<-700?'lava':'stone'});if(Math.random()<.25)items.push({x:x+w*.5,y:y-18,type:Math.random()<.55?'fungus':'water',got:false})}
   for(let y=bottom-240;y>-2100;y-=rand(180,300)){enemies.push({x:rand(80,W-80),y:y,baseY:y,vx:rand(-18,18),hp:45,range:110,type:Math.random()<.55?'wisp':'crawler',hurt:0})}
-  for(let i=0;i<45;i++)motes.push({x:Math.random*W,y:rand(-2200,bottom),s:rand(.15,.7),p:Math.random*6});
+  for(let i=0;i<45;i++)motes.push({x:Math.random()*W,y:rand(-2200,bottom),s:rand(.15,.7),p:Math.random()*6});
   for(let i=0;i<12;i++)carcasses.push({x:rand(50,W-50),y:rand(-1800,bottom),s:rand(.7,1.4),a:rand(0,6)});
   camp.push({x:W*.5-80,y:bottom-950,w:160});
 }
