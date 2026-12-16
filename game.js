@@ -24,7 +24,7 @@ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clea
 let stretchPressed=false,lashPressed=false,interactPressed=false;
 function update(dt){if(!started||paused)return;time+=dt;const prevY=player.y;
   let ax=0;if(keys.ArrowLeft||keys.KeyA){ax-=1;player.fac=-1}if(keys.ArrowRight||keys.KeyD){ax+=1;player.fac=1}
-  if(player.lying&&time>4){player.lying=false}
+  if(player.lying&&time>1.2){player.lying=false}
   player.vx+=ax*780*dt;player.vx*=Math.pow(.006,dt);player.vy+=980*dt;
   if((keys.Space||keys.ArrowUp)&&player.fall===0&&player.stamina>8&&!player.lying){player.vy=-390;player.stamina-=8;player.fall=1}
   if(!keys.Space&&!keys.ArrowUp&&player.vy<0)player.vy*=.985;
@@ -34,9 +34,9 @@ function update(dt){if(!started||paused)return;time+=dt;const prevY=player.y;
     let dx=0,dy=-1;
     if(keys.ArrowLeft||keys.KeyA)dx=-1;
     if(keys.ArrowRight||keys.KeyD)dx=1;
-    if(keys.ArrowUp||keys.KeyW)dy=-1;
     if(keys.ArrowDown||keys.KeyS)dy=1;
-    if(dx!==0||dy!==-1){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l}
+    if(keys.ArrowUp||keys.KeyW)dy=-1;
+    if(dx!==0||dy===-1){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l}
     player.stretchDir={x:dx,y:dy};player.fac=dx<0?-1:dx>0?1:player.fac;
   }else if(stretchPressed){
     stretchPressed=false;
@@ -65,7 +65,7 @@ function update(dt){if(!started||paused)return;time+=dt;const prevY=player.y;
 }
 function interact(x,y){for(const c of camp)if(Math.abs(x-c.x-c.w*.5)<130&&Math.abs(y-c.y)<70){player.hp=clamp(player.hp+30,0,100);player.hunger=clamp(player.hunger+25,0,100);toast('Campamento · descansaste y comeraste');return}for(const i of items)if(!i.got&&Math.hypot(x-i.x,y-i.y)<42){i.got=true;toast(i.type==='fungus'?'Hongos guardados':'Agua recogida')}
 }
-function updateHUD(b){const bottom=H+420;const depth=Math.max(20000,Math.round(20000+(bottom-player.y)*35));$('depth').textContent=String(Math.round(depth/1000)).padStart(3,'0');$('hpBar').style.width=clamp(player.hp,0,100)+'%';$('stamBar').style.width=clamp(player.stamina,0,100)+'%';$('hungerBar').style.width=clamp(player.hunger,0,100)+'%';$('hpTxt').textContent=Math.ceil(player.hp);$('stamTxt').textContent=Math.ceil(player.stamina);$('hungerTxt').textContent=Math.ceil(player.hunger);$('biomeName').textContent=b.name;const ascent=bottom-player.y;if(ascent<220){$('missionName').textContent='El despertar';$('objective').textContent='Recóbrate y busca una salida'}else if(ascent<850){$('missionName').textContent='El peso de la luz';$('objective').textContent='Encuentra el nido de hongos'}else if(ascent<1600){$('missionName').textContent='El pacto silencioso';$('objective').textContent='Escala hacia la voz divina'}else{$('missionName').textContent='Más allá del último eco';$('objective').textContent='Asciende fuera del abismo'}
+function updateHUD(b){const bottom=H+420;const ascent=Math.max(0,bottom-player.y);const metersRemaining=Math.max(0,20000-Math.round(ascent*.75));$('depth').textContent=(metersRemaining/1000).toFixed(1);$('depth').nextElementSibling.textContent=' km';$('hpBar').style.width=clamp(player.hp,0,100)+'%';$('stamBar').style.width=clamp(player.stamina,0,100)+'%';$('hungerBar').style.width=clamp(player.hunger,0,100)+'%';$('hpTxt').textContent=Math.ceil(player.hp);$('stamTxt').textContent=Math.ceil(player.stamina);$('hungerTxt').textContent=Math.ceil(player.hunger);$('biomeName').textContent=b.name;if(ascent<220){$('missionName').textContent='El despertar';$('objective').textContent='Recóbrate y busca una salida'}else if(ascent<850){$('missionName').textContent='El peso de la luz';$('objective').textContent='Encuentra el nido de hongos'}else if(ascent<1600){$('missionName').textContent='El pacto silencioso';$('objective').textContent='Escala hacia la voz divina'}else{$('missionName').textContent='Más allá del último eco';$('objective').textContent='Asciende fuera del abismo'}
   let near=false;for(const c of camp)if(Math.abs(player.x-c.x-c.w*.5)<130&&Math.abs(player.y-c.y)<70)near=true;if(near)$('prompt').textContent='[ F ] DESCANSAR EN EL CAMPAMENTO';else $('prompt').textContent='';}
 function die(reason){paused=true;$('deathReason').textContent=reason;$('gameOver').classList.remove('hidden')}
 function draw(){ctx.clearRect(0,0,W,H);const b=biomeAt(player.y);ctx.fillStyle=b.sky;ctx.fillRect(0,0,W,H);
