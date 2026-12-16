@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>NIRE — El Abismo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Juego 2D NIRE El Abismo"></canvas>
+
+  <div id="hud" class="hud">
+    <section class="brand">
+      <div class="glyph">N</div>
+      <div><strong>NIRE</strong><small>EL ABISMO</small></div>
+    </section>
+
+    <section class="depth-card">
+      <span>PROFUNDIDAD</span>
+      <strong><span id="depth">000</span><small> m</small></strong>
+    </section>
+
+    <section class="bars">
+      <div class="bar-row"><i class="hp">♥</i><div class="bar"><b id="hpBar"></b></div><span id="hpTxt">100</span></div>
+      <div class="bar-row"><i class="energy">●</i><div class="bar"><b id="stamBar"></b></div><span id="stamTxt">100</span></div>
+      <div class="bar-row"><i class="hunger">◆</i><div class="bar"><b id="hungerBar"></b></div><span id="hungerTxt">100</span></div>
+    </section>
+  </section>
+
+  <section class="mission">
+    <span>RUTA ACTUAL</span>
+    <strong id="missionName">La primera caída</strong>
+    <div class="objective"><i></i><span id="objective">Encuentra el nido de hongos</span></div>
+  </section>
+
+  <section class="biome">
+    <span>BIOMA ACTUAL</span>
+    <strong id="biomeName">BÓVEDA NEGRA</strong>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <div id="prompt" class="prompt"></div>
+
+  <div id="gameOver" class="overlay hidden">
+    <div class="panel"><small>EL ABISMO SE HA CERRADO</small><h1>NIRE HA CAÍDO</h1><p id="deathReason">La oscuridad reclamó lo que encontró.</p><button id="restart">VOLVER A DESCENDER</button></div>
+  </div>
+
+  <div id="start" class="overlay">
+    <div class="title-card">
+      <div class="title-mark">N</div>
+      <small>UN CUENTO SOBRE LO QUE CAE</small>
+      <h1>NIRE</h1>
+      <h2>EL ABISMO</h2>
+      <p>Desciende. Estira tu cuerpo. Sobrevive a lo que nadie vio volver.</p>
+      <button id="begin">COMENZAR EL DESCENSO</button>
+      <div class="controls"><span><b>A D</b> MOVER</span><span><b>ESPACIO</b> SALTAR</span><span><b>E</b> ESTIRAR</span><span><b>Q</b> LATIGAR</span><span><b>F</b> INTERACTuar</span></div>
+    </div>
+  </div>
+
+  <div id="mobile" class="mobile">
+    <div class="move-pad"><button id="left">◀</button><button id="right">▶</button></div>
+    <div class="action-pad"><button id="jump">↑</button><button id="stretch">∞</button><button id="lash">Q</button><button id="interact">F</button></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

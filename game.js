@@ -1,0 +1,75 @@
+(()=>{'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);const rand=(a,b)=>a+Math.random*(b-a);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
+let started=false,paused=false,last=0,time=0,camera=0,shake=0,lightPulse=0;
+const biomes=[{name:'BÓVEDA NEGRA',at:0,sky:'#090d10',fog:'#5d6d73',light:.18},{name:'CAVERNAS DE HONGOS',at:180,sky:'#081013',fog:'#68ad91',light:.28},{name:'HIELARDA',at:420,sky:'#091019',fog:'#86b8c8',light:.32},{name:'COSTILLA DE LAVA',at:700,sky:'#15090a',fog:'#d05c38',light:.42},{name:'EL OJO SIN TIEMPO',at:980,sky:'#11101a',fog:'#9b79c5',light:.38},{name:'VAGIDO ABISMAL',at:1280,sky:'#09070b',fog:'#bc5d68',light:.44}];
+function biomeAt(y){let b=biomes[0];for(const x of biomes)if(y>=x.at)b=x;return b}
+const player={x:W*.5,y:130,vx:0,vy:0,r:14,hp:100,stamina:100,hunger:100,fac:1,stretch:0,lash:0,inv:0,fall:0};
+let platforms=[],items=[],enemies=[],motes=[],carcasses=[],camp=[],corruption=[];
+function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=[];corruption=[];
+  platforms.push({x:W*.5-110,y:180,w:220,h:18,type:'stone'});
+  for(let y=260;y<1550;y+=70+Math.random*55){let w=90+Math.random*150,x=rand(30,W-w-30);platforms.push({x,y,w,h:12,type:y>900?'lava':y>650?'ember':y>400?'ice':'stone'});if(Math.random()<.25)items.push({x:x+w*.5,y:y-18,type:Math.random()<.55?'fungus':'water',got:false})}
+  for(let y=300;y<1450;y+=rand(180,300)){enemies.push({x:rand(80,W-80),y:y,baseY:y,vx:rand(-18,18),hp:45,range:110,type:Math.random()<.55?'wisp':'crawler',hurt:0})}
+  for(let i=0;i<35;i++)motes.push({x:Math.random*W,y:rand(-100,1550),s:rand(.15,.7),p:Math.random*6});
+  for(let i=0;i<10;i++)carcasses.push({x:rand(50,W-50),y:rand(350,1450),s:rand(.7,1.4),a:rand(0,6)});
+  camp.push({x:W*.5-80,y:1240,w:160});
+}
+function reset(){genWorld();Object.assign(player,{x:W*.5,y:130,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0});camera=0;started=true;paused=false;$('gameOver').classList.add('hidden');}
+$('begin').onclick=()=>{$('start').classList.add('hidden');reset();};$('restart').onclick=reset;
+function bindTouch(id,code){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?0:e.preventDefault();keys[code]=true});el.addEventListener('pointerup',()=>keys[code]=false);el.addEventListener('pointercancel',()=>keys[code]=false)}bindTouch('left','ArrowLeft');bindTouch('right','ArrowRight');bindTouch('jump','Space');bindTouch('stretch','KeyE');bindTouch('lash','KeyQ');bindTouch('interact','KeyF');
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2200)}
+let stretchPressed=false,lashPressed=false,interactPressed=false;
+function update(dt){if(!started||paused)return;time+=dt;const prevY=player.y;
+  let ax=0;if(keys.ArrowLeft||keys.KeyA){ax-=1;player.fac=-1}if(keys.ArrowRight||keys.KeyD){ax+=1;player.fac=1}
+  player.vx+=ax*780*dt;player.vx*=Math.pow(.002,dt);player.vy+=980*dt;
+  if((keys.Space||keys.ArrowUp)&&player.fall===0&&player.stamina>8){player.vy=-390;player.stamina-=8;player.fall=1}
+  if(!keys.Space&&!keys.ArrowUp&&player.vy<0)player.vy*=.985;
+  if(player.stretch>0)player.stretch-=dt;if(player.lash>0)player.lash-=dt;if(player.inv>0)player.inv-=dt;
+  if(keys.KeyE&&!stretchPressed&&player.stamina>=15){player.stretch=.34;player.stamina-=15;player.vx+=player.fac*210;stretchPressed=true}if(!keys.KeyE)stretchPressed=false;
+  if(keys.KeyQ&&!lashPressed&&player.stamina>=12){player.lash=.22;player.stamina-=12;lashPressed=true}if(!keys.KeyQ)lashPressed=false;
+  if(keys.KeyF&&!interactPressed){interact(player.x,player.y);interactPressed=true}if(!keys.KeyF)interactPressed=false;
+  player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,18,W-18);
+  if(player.y>prevY){player.fall=1;for(const p of platforms){if(player.x>p.x-12&&player.x<p.x+p.w+12&&prevY+14<=p.y&&player.y+14>=p.y&&player.vy>0){player.y=p.y-14;player.vy=0;player.fall=0}}}
+  if(player.y<100){player.y=100;player.vy=Math.max(40,player.vy)}
+  const biome=biomeAt(player.y);player.hunger-=dt*.65;player.stamina=clamp(player.stamina+(player.fall===0?12:5)*dt,0,100);if(biome.at>=700&&Math.random()<dt*.04)player.hp-=1;
+  if(player.hunger<=0)player.hp-=dt*2.2;if(player.y>1450||player.hp<=0)die(player.y>1450?'Caíste más allá de la última luz.':'Tu cuerpo no pudo soportar el abismo.');
+  for(const i of items){if(!i.got&&Math.hypot(player.x-i.x,player.y-i.y)<28){i.got=true;if(i.type==='fungus'){player.hunger=clamp(player.hunger+24,0,100);toast('Comiste hongos lumínicos · +22 hambre')}else{player.hp=clamp(player.hp+12,0,100);toast('Agua mineral · +12 vida')}}}
+  for(const e of enemies){e.hurt=Math.max(0,e.hurt-dt);let dx=player.x-e.x,dist=Math.abs(dx);if(dist<e.range&&Math.abs(player.y-e.y)<80)e.vx+=Math.sign(dx)*e.vx*0.001+Math.sign(dx)*10*dt;e.x+=e.vx*dt;if(Math.abs(e.x-e.baseY)>e.range)e.vx*=-1;if(e.x<20||e.x>W-20)e.vx*=-1;
+    if(player.lash>.12&&Math.hypot(player.x+player.fac*38-e.x,player.y-e.y)<42&&e.hurt===0){e.hp-=28;e.hurt=.3;shake=5;if(e.hp<=0)toast('Criatura derrotada · fragmento obtenido')}
+    if(e.hp>0&&Math.hypot(player.x-e.x,player.y-e.y)<25&&player.inv===0){player.hp-=e.type==='wisp'?9:14;player.inv=1;player.vx+=(player.x-e.x)*8;player.vy=-210;shake=10}
+  }
+  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].hp<=0)enemies.splice(i,1);
+  const target=player.y-H*.38;camera+=(target-camera)*Math.min(1,dt*5);camera=Math.max(0,camera);shake*=Math.pow(.05,dt);updateHUD(biome);
+}
+function interact(x,y){for(const c of camp)if(Math.abs(x-c.x-c.w*.5)<130&&Math.abs(y-c.y)<70){player.hp=clamp(player.hp+30,0,100);player.hunger=clamp(player.hunger+25,0,100);toast('Campamento · descansaste y comeraste');return}for(const i of items)if(!i.got&&Math.hypot(x-i.x,y-i.y)<42){i.got=true;toast(i.type==='fungus'?'Hongos guardados':'Agua recogida')}
+}
+function updateHUD(b){const depth=Math.round(player.y/4);$('depth').textContent=String(depth).padStart(3,'0');$('hpBar').style.width=clamp(player.hp,0,100)+'%';$('stamBar').style.width=clamp(player.stamina,0,100)+'%';$('hungerBar').style.width=clamp(player.hunger,0,100)+'%';$('hpTxt').textContent=Math.ceil(player.hp);$('stamTxt').textContent=Math.ceil(player.stamina);$('hungerTxt').textContent=Math.ceil(player.hunger);$('biomeName').textContent=b.name;if(depth>5&&depth<180){$('missionName').textContent='El peso de la luz';$('objective').textContent='Encuentra el nido de hongos'}else if(depth<260){$('missionName').textContent='El pacto silencioso';$('objective').textContent='Busca otro superviviente'}else{$('missionName').textContent='Más allá del último eco';$('objective').textContent='Desciende y conserva tu alma'}
+  let near=false;for(const c of camp)if(Math.abs(player.x-c.x-c.w*.5)<130&&Math.abs(player.y-c.y)<70)near=true;if(near)$('prompt').textContent='[ F ] DESCANSAR EN EL CAMPAMENTO';else $('prompt').textContent='';}
+function die(reason){paused=true;$('deathReason').textContent=reason;$('gameOver').classList.remove('hidden')}
+function draw(){ctx.clearRect(0,0,W,H);const b=biomeAt(player.y);ctx.fillStyle=b.sky;ctx.fillRect(0,0,W,H);
+  // distant shafts and abyss texture
+  const grad=ctx.createRadialGradient(W*.5,H*.38,20,W*.5,H*.38,Math.max(W,H)*.75);grad.addColorStop(0,b.fog+'45');grad.addColorStop(.5,'rgba(10,12,13,.15)');grad.addColorStop(1,'rgba(2,3,5,.92)');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake-camera); 
+  // carcasses
+  for(const c of carcasses){ctx.save();ctx.translate(c.x,c.y);ctx.globalAlpha=.25;ctx.fillStyle='#77705f';ctx.beginPath();ctx.ellipse(0,0,24*c.s,7*c.s,-.2,0,7);ctx.fill();ctx.globalAlpha=.14;ctx.strokeStyle='#c8b899';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20*c.s,0);ctx.lineTo(-34*c.s,-10*c.s);ctx.moveTo(20*c.s,0);ctx.lineTo(34*c.s,10*c.s);ctx.stroke();ctx.restore()}
+  // platforms
+  for(const p of platforms){ctx.fillStyle=p.type==='lava'?'#4a2018':p.type==='ember'?'#38231f':p.type==='ice'?'#26363b':'#202729';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=p.type==='lava'?'#c95c38':p.type==='ember'?'#76503a':p.type==='ice'?'#6f9197':'#3a4140';ctx.fillRect(p.x,p.y,p.w,2);ctx.globalAlpha=.12;ctx.fillRect(p.x,p.y+p.h,p.w,35);ctx.globalAlpha=1}
+  // camp
+  for(const c of camp){ctx.fillStyle='#4b4030';ctx.beginPath();ctx.moveTo(c.x+c.w*.5,c.y-55);ctx.lineTo(c.x,c.y);ctx.lineTo(c.x+c.w,c.y);ctx.closePath();ctx.fill();ctx.fillStyle='#b47a43';ctx.fillRect(c.x+c.w*.5-3,c.y-5,6,5);ctx.strokeStyle='#8c6947';ctx.beginPath();ctx.moveTo(c.x+c.w*.5,c.y-55);ctx.lineTo(c.x+c.w*.5,c.y);ctx.stroke()}
+  // items
+  for(const i of items){if(i.got)continue;if(i.type==='fungus'){ctx.fillStyle='#75d8aa';ctx.shadowColor='#75d8aa';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(i.x,i.y,5,Math.PI,0);ctx.fill();ctx.shadowBlur=0}else{ctx.strokeStyle='#78b8c3';ctx.strokeRect(i.x-4,i.y-7,8,14)}}
+  // enemies
+  for(const e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.hurt>.2?.5:1;if(e.type==='wisp'){ctx.fillStyle='#9e86bd';ctx.shadowColor='#9e86bd';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,-5,10,0,7);ctx.fill();ctx.strokeStyle='#9e86bd';ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-8,18,3,25);ctx.stroke()}else{ctx.fillStyle='#17191a';ctx.beginPath();ctx.ellipse(0,0,16,9,0,0,7);ctx.fill();ctx.fillStyle='#c0a36a';ctx.fillRect(-4,-12,2,6);ctx.fillRect(4,-12,2,6)}ctx.restore()}
+  // motes
+  for(const m of motes){let y=m.y-camera*.18;if(y<-20)y+=1500;ctx.globalAlpha=.12+m.s*.18;ctx.fillStyle=b.fog;ctx.beginPath();ctx.arc((m.x+Math.sin(time+m.p)*14)%W,y,1+m.s*1.5,0,7);ctx.fill()}ctx.globalAlpha=1;
+  // cat
+  ctx.save();ctx.translate(player.x,player.y);if(player.inv>0&&Math.floor(time*12)%2)ctx.globalAlpha=.35;ctx.fillStyle='#b5b0a1';ctx.strokeStyle='#b5b0a1';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,4);ctx.quadraticCurveTo(-24,12,-30,2);ctx.stroke();ctx.fillStyle='#17191a';ctx.beginPath();ctx.ellipse(0,0,13,10,0,0,7);ctx.fill();ctx.fillStyle='#d0c9b5';ctx.beginPath();ctx.arc(player.fac*8,-7,9,0,7);ctx.fill();ctx.fillStyle='#17191a';ctx.beginPath();ctx.moveTo(player.fac*3,-13);ctx.lineTo(player.fac*1,-21);ctx.lineTo(player.fac*9,-15);ctx.moveTo(player.fac*12,-13);ctx.lineTo(player.fac*16,-21);ctx.lineTo(player.fac*19,-12);ctx.fill();ctx.fillStyle='#bcd4a1';ctx.beginPath();ctx.arc(player.fac*11,-7,1.5,0,7);ctx.fill();
+  if(player.stretch>.1){ctx.strokeStyle='#d6cfb5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(player.fac*11,-5);ctx.quadraticCurveTo(player.fac*55,-12,player.fac*75,-4);ctx.stroke();ctx.fillStyle='#d6cfb5';ctx.beginPath();ctx.arc(player.fac*76,-4,5,0,7);ctx.fill()}
+  if(player.lash>.08){ctx.strokeStyle='#e0d6b2';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(player.fac*35,-20,player.fac*52,10);ctx.stroke()}ctx.restore();ctx.restore();
+  // darkness vignette
+  const vig=ctx.createRadialGradient(W*.5,H*.45,Math.min(W,H)*.12,W*.5,H*.45,Math.max(W,H)*.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(.72,'rgba(0,0,0,.12)');vig.addColorStop(1,'rgba(0,0,0,.92)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
