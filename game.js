@@ -17,7 +17,7 @@ function genWorld(){platforms=[];items=[];enemies=[];motes=[];carcasses=[];camp=
   for(let i=0;i<12;i++)carcasses.push({x:rand(50,W-50),y:rand(-1800,bottom),s:rand(.7,1.4),a:rand(0,6)});
   camp.push({x:W*.5-80,y:bottom-950,w:160});
 }
-function reset(){genWorld();const bottom=H+420;Object.assign(player,{x:W*.5,y:bottom-15,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null});camera=Math.max(0,player.y-H*.38);started=true;paused=false;$('gameOver').classList.add('hidden');toast('LA DEIDAD TE DEVUELVE A LA VIDA');}
+function reset(){genWorld();const bottom=H+420;Object.assign(player,{x:W*.5,y:bottom-15,vx:0,vy:0,hp:100,stamina:100,hunger:100,stretch:0,lash:0,inv:0,fall:0,lying:true,stretchDir:{x:1,y:-1},grip:null});camera=Math.max(0,player.y-H*.38);time=0;started=true;paused=false;$('gameOver').classList.add('hidden');$('depth').textContent='20.0';$('depth').nextElementSibling.textContent=' km';toast('LA DEIDAD TE DEVUELVE A LA VIDA');}
 $('begin').onclick=()=>{$('start').classList.add('hidden');reset();};$('restart').onclick=reset;
 function bindTouch(id,code){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?0:e.preventDefault();keys[code]=true});el.addEventListener('pointerup',()=>keys[code]=false);el.addEventListener('pointercancel',()=>keys[code]=false)}bindTouch('left','ArrowLeft');bindTouch('right','ArrowRight');bindTouch('jump','Space');bindTouch('stretch','KeyE');bindTouch('lash','KeyQ');bindTouch('interact','KeyF');
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2200)}
@@ -86,6 +86,7 @@ function draw(){ctx.clearRect(0,0,W,H);const b=biomeAt(player.y);ctx.fillStyle=b
   for(const m of motes){let y=m.y-camera*.18;if(y<-20)y+=1500;ctx.globalAlpha=.12+m.s*.18;ctx.fillStyle=b.fog;ctx.beginPath();ctx.arc((m.x+Math.sin(time+m.p)*14)%W,y,1+m.s*1.5,0,7);ctx.fill()}ctx.globalAlpha=1;
   // Nix — gato cartón-animado de silueta clara
   ctx.save();ctx.translate(player.x,player.y);ctx.scale(player.fac,1);
+  if(started&&player.lying){ctx.save();ctx.translate(-1,14);ctx.rotate(.08);ctx.fillStyle='rgba(155,54,43,.78)';ctx.beginPath();ctx.ellipse(-8,0,25,5,.12,0,7);ctx.fill();ctx.fillStyle='rgba(205,82,58,.68)';ctx.beginPath();ctx.arc(-18,1,4,0,7);ctx.fill();ctx.restore();ctx.rotate(Math.PI*.46);}
   if(player.inv>0&&Math.floor(time*12)%2)ctx.globalAlpha=.35;
   const breathe=Math.sin(time*3)*1.2;
   // cola flexible
